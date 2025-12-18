@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulasi Peluncuran Proyektil</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 20px;
+        }
+
+        .setup-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px; 
+            flex: 1;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .setup-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .control-description {
+            font-size: 11px;
+            color: #999;
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+
+        .slider-container {
+            position: relative;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(to right, #ff6b6b 0%, #ffa500 100%);
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: white;
+            cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+            border: none;
+        }
+
+        .value-display {
+            text-align: right;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 8px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-start {
+            background: #51cf66;
+            color: white;
+        }
+
+        .btn-reset {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .canvas-container {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 100%;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 10px;
+        }
+
+        .controls-container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+        }
+
+        .data-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            flex: 1;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .data-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .data-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-row:last-child {
+            border-bottom: none;
+        }
+
+        .data-label {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .data-value {
+            font-weight: bold;
+            color: #333;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="canvas-container">
+        <canvas id="gameCanvas" width="1400" height="700"></canvas>
+    </div>
+
+    <div class="controls-container">
+        <div class="setup-panel">
+        <div class="setup-header">
+            ⚙️ SETUP
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">v₀ - Kecepatan Awal (m/s)</div>
+            <div class="control-description">Kecepatan saat proyektil diluncurkan</div>
+            <input type="range" id="velocity" min="10" max="100" value="50" step="1">
+            <div class="value-display" id="velocityValue">50</div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">θ - Sudut Elevasi (°)</div>
+            <div class="control-description">Sudut peluncuran terhadap horizontal</div>
+            <input type="range" id="angle" min="0" max="90" value="45" step="1">
+            <div class="value-display" id="angleValue">45</div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">m - Massa Proyektil (kg)</div>
+            <div class="control-description">Massa objek yang diluncurkan</div>
+            <input type="range" id="mass" min="0.1" max="10" value="5" step="0.1">
+            <div class="value-display" id="massValue">5.0</div>
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">g - Gravitasi (m/s²)</div>
+            <div class="control-description">Percepatan gravitasi (Bumi = 9.8 m/s²)</div>
+            <input type="range" id="gravity" min="1" max="20" value="10" step="0.1">
+            <div class="value-display" id="gravityValue">10.0</div>
+        </div>
+
+        <div class="button-group">
+            <button class="btn-start" id="startBtn">MULAI</button>
+            <button class="btn-reset" id="resetBtn">RESET</button>
+        </div>
+    </div>
+
+    <div class="data-panel">
+        <div class="data-header">
+            📊 DATA
+        </div>
+        <div class="data-row">
+            <span class="data-label">Waktu</span>
+            <span class="data-value" id="timeData">0 s</span>
+        </div>
+        <div class="data-row">
+            <span class="data-label">Jarak X</span>
+            <span class="data-value" id="distanceXData">0 m</span>
+        </div>
+        <div class="data-row">
+            <span class="data-label">Ketinggian Y</span>
+            <span class="data-value" id="heightYData">0 m</span>
+        </div>
+        <div class="data-row">
+            <span class="data-label">Vx</span>
+            <span class="data-value" id="vxData">0 m/s</span>
+        </div>
+        <div class="data-row">
+            <span class="data-label">Vy</span>
+            <span class="data-value" id="vyData">0 m/s</span>
+        </div>
+        <div class="data-row">
+            <span class="data-label">Jarak Total</span>
+            <span class="data-value" id="totalDistanceData">0 m</span>
+        </div>
+        <div class="data-row">
+            <span class="data-label">Tinggi Max</span>
+            <span class="data-value" id="maxHeightData">0 m</span>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        //kanvas
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        //input parameter
+        const velocitySlider = document.getElementById('velocity');  
+        const angleSlider = document.getElementById('angle');        
+        const massSlider = document.getElementById('mass');          
+        const gravitySlider = document.getElementById('gravity');    
+
+        //nilai
+        const velocityValue = document.getElementById('velocityValue');
+        const angleValue = document.getElementById('angleValue');
+        const massValue = document.getElementById('massValue');
+        const gravityValue = document.getElementById('gravityValue');
+
+        //tombol
+        const startBtn = document.getElementById('startBtn'); 
+        const resetBtn = document.getElementById('resetBtn');   
+
+        //data
+        const timeData = document.getElementById('timeData');         
+        const distanceXData = document.getElementById('distanceXData');     
+        const heightYData = document.getElementById('heightYData');       
+        const vxData = document.getElementById('vxData');     
+        const vyData = document.getElementById('vyData');  
+        const totalDistanceData = document.getElementById('totalDistanceData'); 
+        const maxHeightData = document.getElementById('maxHeightData'); 
+
+        //simulasi
+        let animationId;        
+        let isRunning = false;  
+        let time = 0;           
+        let projectile = null;  
+        let trajectory = [];    
+        let maxHeight = 0;      
+        let totalDistance = 0;  
+
+        const scale = 2.5;                      
+        const groundY = canvas.height - 120;    
+        const cannonX = 80;                     
+        const cannonY = groundY;                
+
+        velocitySlider.oninput = () => velocityValue.textContent = velocitySlider.value;
+        angleSlider.oninput = () => angleValue.textContent = angleSlider.value;
+        massSlider.oninput = () => massValue.textContent = parseFloat(massSlider.value).toFixed(1);
+        gravitySlider.oninput = () => gravityValue.textContent = parseFloat(gravitySlider.value).toFixed(1);
+
+        //hiasan
+        //latar belakang
+        function drawBackground() {
+            //langit
+            const skyGradient = ctx.createLinearGradient(0, 0, 0, groundY);
+            skyGradient.addColorStop(0, '#87CEEB');  
+            skyGradient.addColorStop(1, '#B0E0E6');  
+            ctx.fillStyle = skyGradient;
+            ctx.fillRect(0, 0, canvas.width, groundY);
+
+            // awan
+            drawCloud(250, 100);
+            drawCloud(650, 150);
+            drawCloud(1050, 90);
+            drawCloud(1300, 130);
+
+            //tanah
+            ctx.fillStyle = '#90EE90';  
+            ctx.fillRect(0, groundY, canvas.width, canvas.height - groundY);
+
+            ctx.fillStyle = '#7CCD7C';  
+            for (let i = 0; i < canvas.width; i += 20) {
+                ctx.fillRect(i, groundY, 10, 5);
+            }
+        }
+
+        //awan
+        function drawCloud(x, y) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';  
+            ctx.beginPath();
+            ctx.arc(x, y, 30, 0, Math.PI * 2);      
+            ctx.arc(x + 35, y, 35, 0, Math.PI * 2); 
+            ctx.arc(x + 70, y, 30, 0, Math.PI * 2); 
+            ctx.fill();
+        }
+
+        //meriam
+        function drawCannon(angle) {
+            const angleRad = (angle * Math.PI) / 180;
+            
+            ctx.fillStyle = '#654321';  
+            ctx.beginPath();
+            ctx.arc(cannonX, cannonY, 35, 0, Math.PI * 2);
+            ctx.fill();
+
+            
+            ctx.fillStyle = '#333'; 
+            ctx.beginPath();
+            ctx.arc(cannonX - 20, cannonY + 28, 12, 0, Math.PI * 2);  
+            ctx.arc(cannonX + 20, cannonY + 28, 12, 0, Math.PI * 2); 
+            ctx.fill();
+
+            
+            ctx.save(); 
+            ctx.translate(cannonX, cannonY);  
+            ctx.rotate(-angleRad);  
+            
+            ctx.fillStyle = '#8B4513';  
+            ctx.fillRect(0, -14, 70, 28);
+            
+            
+            ctx.fillStyle = '#654321';
+            ctx.fillRect(15, -11, 3, 22);
+            ctx.fillRect(28, -11, 3, 22);
+            ctx.fillRect(41, -11, 3, 22);
+            ctx.fillRect(54, -11, 3, 22);
+            
+            ctx.fillStyle = '#333'; 
+            ctx.fillRect(67, -11, 5, 22);
+            
+            ctx.restore(); 
+        }
+
+        //proyektil
+        function drawProjectile(x, y) {
+            ctx.fillStyle = '#FF4444';  
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, Math.PI * 2);  
+            ctx.fill();
+            
+            
+            ctx.strokeStyle = '#CC0000';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        //jejak
+        function drawTrajectory() {
+            if (trajectory.length < 2) return;  
+            
+            ctx.strokeStyle = 'rgba(255, 100, 100, 0.6)'; 
+            ctx.lineWidth = 3;
+            ctx.setLineDash([8, 8]); 
+            
+            ctx.beginPath();
+            ctx.moveTo(trajectory[0].x, trajectory[0].y);
+            
+            for (let i = 1; i < trajectory.length; i++) {
+                ctx.lineTo(trajectory[i].x, trajectory[i].y);
+            }
+            
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        //penanda jarak
+        function drawDistanceMarkers() {
+            ctx.fillStyle = '#333';  
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+
+            for (let i = 0; i <= 15; i++) {
+                const x = cannonX + i * 100;  
+                const distance = i * 40; 
+                
+                
+                if (x < canvas.width) {
+
+                    ctx.fillRect(x, groundY - 8, 2, 16);
+
+                    ctx.fillText(distance + 'm', x, groundY + 25);
+                }
+            }
+        }
+
+        //updatedata
+        function updateDataDisplay() {
+            if (projectile) {
+                const realX = (projectile.x - cannonX) / scale;  
+                const realY = (groundY - projectile.y) / scale;  
+                
+                timeData.textContent = time.toFixed(2) + ' s';              
+                distanceXData.textContent = realX.toFixed(1) + ' m'; 
+                heightYData.textContent = realY.toFixed(1) + ' m'; 
+                vxData.textContent = projectile.vx.toFixed(1) + ' m/s'; 
+                vyData.textContent = projectile.vy.toFixed(1) + ' m/s'; 
+                totalDistanceData.textContent = totalDistance.toFixed(1) + ' m'; 
+                maxHeightData.textContent = maxHeight.toFixed(1) + ' m';  
+            }
+        }
+
+        function animate() {
+            if (!isRunning) return; 
+
+            const dt = 0.02;  
+            time += dt;     
+
+            // ambil parameter dari slider
+            const v0 = parseFloat(velocitySlider.value);   
+            const angle = parseFloat(angleSlider.value); 
+            
+            const g = parseFloat(gravitySlider.value); 
+            
+            const angleRad = (angle * Math.PI) / 180;   
+
+            
+            const speed = Math.sqrt(projectile.vx ** 2 + projectile.vy ** 2);
+            const ax = 0;  
+            const ay = -g;
+
+            projectile.vx += ax * dt; 
+            projectile.vy += ay * dt; 
+            projectile.x += projectile.vx * scale * dt;
+            projectile.y -= projectile.vy * scale * dt; 
+            trajectory.push({ x: projectile.x, y: projectile.y });
+
+            const currentHeight = (groundY - projectile.y) / scale;
+            
+            if (currentHeight > maxHeight) {
+                maxHeight = currentHeight;
+            }
+
+            totalDistance = (projectile.x - cannonX) / scale;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height); 
+            drawBackground();                                 
+            drawDistanceMarkers();    
+            drawCannon(angle);     
+            drawTrajectory();  
+            drawProjectile(projectile.x, projectile.y);
+            updateDataDisplay();   
+
+            if (projectile.y >= groundY) {
+                isRunning = false;
+                projectile.y = groundY; 
+                
+                // Gambar frame terakhir
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawBackground();
+                drawDistanceMarkers();
+                drawCannon(angle);
+                drawTrajectory();
+                drawProjectile(projectile.x, projectile.y);
+                updateDataDisplay();
+                
+                return;  // berhenti
+            }
+
+            
+            if (projectile.x > canvas.width || projectile.x < 0) {
+                isRunning = false;
+                return;
+            }
+
+            
+            animationId = requestAnimationFrame(animate);
+        }
+
+        function start() {
+            if (isRunning) return;  
+
+            const v0 = parseFloat(velocitySlider.value);  
+            const angle = parseFloat(angleSlider.value);  
+            const angleRad = (angle * Math.PI) / 180;  
+            
+            projectile = {
+                x: cannonX + Math.cos(angleRad) * 1.3, 
+                y: cannonY - Math.sin(angleRad) * 0, 
+                vx: v0 * Math.cos(angleRad),   
+                vy: v0 * Math.sin(angleRad)  
+            };
+
+            
+            //reset data
+            time = 0;
+            trajectory = [{ x: projectile.x, y: projectile.y }];  
+            maxHeight = 0;
+            totalDistance = 0;
+            
+            // Mulai animasi
+            isRunning = true;
+            animate();
+        }
+
+        function reset() {
+            isRunning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId); 
+            }
+            
+            time = 0;
+            projectile = null;     
+            trajectory = [];       
+            maxHeight = 0;
+            totalDistance = 0;
+
+            // rwset semua tampilan data ke 0
+            timeData.textContent = '0 s';
+            distanceXData.textContent = '0 m';
+            heightYData.textContent = '0 m';
+            vxData.textContent = '0 m/s';
+            vyData.textContent = '0 m/s';
+            totalDistanceData.textContent = '0 m';
+            maxHeightData.textContent = '0 m';
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawBackground();
+            drawDistanceMarkers();
+            drawCannon(parseFloat(angleSlider.value));  
+        }
+
+        startBtn.addEventListener('click', start); 
+        resetBtn.addEventListener('click', reset);
+
+        reset();
+    </script>
+</body>
+</html>
